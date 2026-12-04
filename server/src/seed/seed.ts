@@ -152,6 +152,22 @@ async function main() {
     fileName: 'beta-v1.txt',
     content: readSample('beta-v1.txt'),
   });
+  await upsertVersion({
+    organisationId: beta._id,
+    projectId: maple._id,
+    uploadedBy: betaReviewerId,
+    versionNumber: 2,
+    fileName: 'beta-v2.txt',
+    content: readSample('beta-v2.txt'),
+  });
+  await upsertVersion({
+    organisationId: beta._id,
+    projectId: maple._id,
+    uploadedBy: betaReviewerId,
+    versionNumber: 3,
+    fileName: 'beta-v3.txt',
+    content: readSample('beta-v3.txt'),
+  });
 
   logger.info('seed complete', { organisations: [alpha.slug, beta.slug] });
   console.log(`Development-only credentials. These are not for production.

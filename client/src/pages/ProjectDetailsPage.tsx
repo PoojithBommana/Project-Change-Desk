@@ -11,7 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { ChangeCard } from '@/components/ChangeCard';
-import { compareVersions, fetchApproved, fetchComparisons, fetchProject, fetchVersions } from '@/services/api';
+import { compareVersions, fetchApproved, fetchComparisons, fetchDocument, fetchProject, fetchVersions } from '@/services/api';
 import { formatWhen } from '@/utils/format';
 import { getErrorMessage } from '@/utils/errors';
 import { canReadDrafts } from '@/utils/roles';
@@ -22,6 +22,7 @@ export function ProjectDetailsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [chosen, setChosen] = useState<{ oldId?: string; newId?: string }>({});
+  const [openId, setOpenId] = useState<string | null>(null);
   const project = useQuery({ queryKey: ['project', projectId], queryFn: () => fetchProject(projectId), enabled: Boolean(projectId) });
   const versions = useQuery({ queryKey: ['versions', projectId], queryFn: () => fetchVersions(projectId), enabled: Boolean(projectId) });
   const readable = user ? canReadDrafts(user.role) : false;
@@ -34,6 +35,11 @@ export function ProjectDetailsPage() {
     queryKey: ['comparisons', projectId],
     queryFn: () => fetchComparisons(projectId),
     enabled: Boolean(projectId) && readable,
+  });
+  const opened = useQuery({
+    queryKey: ['document', projectId, openId],
+    queryFn: () => fetchDocument(projectId, openId ?? ''),
+    enabled: Boolean(projectId && openId && readable),
   });
   const versionList = versions.data ?? [];
   const oldId = chosen.oldId ?? versionList[0]?.id ?? '';
@@ -59,7 +65,7 @@ export function ProjectDetailsPage() {
             eyebrow={project.data.projectCode}
             title={project.data.name}
             description={project.data.description || 'No description yet.'}
-            action={user?.role === 'DESIGNER' ? <Button asChild><Link to={`/projects/${projectId}/upload`}>Upload a version</Link></Button> : null}
+            action={readable ? <Button asChild><Link to={`/projects/${projectId}/upload`}>Upload a version</Link></Button> : null}
           />
           <div className="mb-6 flex flex-wrap gap-3 text-sm text-slate-600">
             <StatusPill status={project.data.status} />
@@ -95,7 +101,19 @@ export function ProjectDetailsPage() {
                       {versionList.map((version) => (
                         <tr key={version.id} className="border-t border-line">
                           <td className="py-3 font-medium text-navy">v{version.versionNumber}</td>
-                          <td className="py-3">{version.originalFileName}</td>
+                          <td className="py-3">
+                            {readable ? (
+                              <button
+                                type="button"
+                                className="font-medium text-navy underline-offset-2 hover:underline"
+                                onClick={() => setOpenId(version.id)}
+                              >
+                                {version.originalFileName}
+                              </button>
+                            ) : (
+                              version.originalFileName
+                            )}
+                          </td>
                           <td className="py-3">{version.uploadedBy.name}</td>
                           <td className="py-3">{formatWhen(version.uploadedAt)}</td>
                         </tr>
@@ -108,6 +126,16 @@ export function ProjectDetailsPage() {
                   <EmptyState title="No briefs yet" body="The first upload becomes version 1. Later uploads are kept beside it." />
                 </div>
               )}
+              {readable && openId ? (
+                <div className="mt-5 rounded-2xl border border-line bg-mist p-4">
+                  <p className="text-sm font-semibold text-navy">
+                    {opened.data ? `Version ${opened.data.versionNumber} · ${opened.data.originalFileName}` : 'Brief'}
+                  </p>
+                  <QueryState isLoading={opened.isLoading} isError={opened.isError} error={opened.error} onRetry={() => void opened.refetch()}>
+                    <pre className="mt-3 whitespace-pre-wrap font-sans text-sm leading-6 text-ink">{opened.data?.originalContent}</pre>
+                  </QueryState>
+                </div>
+              ) : null}
             </Card>
             <div className="space-y-6">
               {user?.role === 'DESIGNER' ? (
@@ -136,7 +164,7 @@ export function ProjectDetailsPage() {
               ) : readable ? (
                 <Card>
                   <h2 className="font-display text-2xl text-navy">Access</h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">Reviewers can read drafts and the decision queue. Uploading and comparison stay with design.</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">Open a file name to read that brief. Upload another version when the project changes. Older versions stay.</p>
                 </Card>
               ) : (
                 <Card>

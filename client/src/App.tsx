@@ -28,7 +28,7 @@ export default function App() {
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
-            <Route path="/projects/:projectId/upload" element={<RequireRole roles={['DESIGNER']}><UploadPage /></RequireRole>} />
+            <Route path="/projects/:projectId/upload" element={<RequireRole roles={['DESIGNER', 'REVIEWER']}><UploadPage /></RequireRole>} />
             <Route path="/projects/:projectId/comparisons/:comparisonId" element={<ComparisonPage />} />
             <Route path="/reviews" element={<RequireRole roles={['REVIEWER']}><ReviewsPage /></RequireRole>} />
             <Route path="/pending" element={<RequireRole roles={['DESIGNER']}><PendingChangesPage /></RequireRole>} />

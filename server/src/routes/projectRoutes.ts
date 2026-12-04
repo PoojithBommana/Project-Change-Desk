@@ -35,7 +35,7 @@ projectRouter.put(
 );
 projectRouter.post(
   '/:projectId/documents',
-  requireRole('DESIGNER'),
+  requireRole('DESIGNER', 'REVIEWER'),
   validate(projectIdParamSchema, 'params'),
   uploadSingle,
   asyncHandler(uploadDocumentController),

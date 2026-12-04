@@ -154,6 +154,11 @@ export async function updateProject(projectId: string, input: { name: string; pr
   return response.data.data;
 }
 
+export async function fetchDocument(projectId: string, documentId: string) {
+  const response = await api.get<Envelope<DocumentVersion>>(`/projects/${projectId}/documents/${documentId}`);
+  return response.data.data;
+}
+
 export async function fetchVersions(projectId: string) {
   const response = await api.get<Envelope<DocumentVersion[]>>(`/projects/${projectId}/versions`);
   return response.data.data;
