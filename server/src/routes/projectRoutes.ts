@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   createProjectController,
+  deleteProjectController,
   getProjectController,
   listProjectsController,
   updateProjectController,
@@ -32,6 +33,12 @@ projectRouter.put(
   validate(projectIdParamSchema, 'params'),
   validate(updateProjectSchema),
   asyncHandler(updateProjectController),
+);
+projectRouter.delete(
+  '/:projectId',
+  requireRole('DESIGNER'),
+  validate(projectIdParamSchema, 'params'),
+  asyncHandler(deleteProjectController),
 );
 projectRouter.post(
   '/:projectId/documents',

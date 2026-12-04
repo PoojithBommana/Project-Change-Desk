@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { QueryState } from '@/components/QueryState';
@@ -11,7 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
 import { useAuth } from '@/hooks/useAuth';
 import { ChangeCard } from '@/components/ChangeCard';
-import { compareVersions, fetchApproved, fetchComparisons, fetchDocument, fetchProject, fetchVersions } from '@/services/api';
+import { compareVersions, deleteProject, fetchApproved, fetchComparisons, fetchDocument, fetchProject, fetchVersions } from '@/services/api';
 import { formatWhen } from '@/utils/format';
 import { getErrorMessage } from '@/utils/errors';
 import { canReadDrafts } from '@/utils/roles';
@@ -23,6 +24,7 @@ export function ProjectDetailsPage() {
   const queryClient = useQueryClient();
   const [chosen, setChosen] = useState<{ oldId?: string; newId?: string }>({});
   const [openId, setOpenId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const project = useQuery({ queryKey: ['project', projectId], queryFn: () => fetchProject(projectId), enabled: Boolean(projectId) });
   const versions = useQuery({ queryKey: ['versions', projectId], queryFn: () => fetchVersions(projectId), enabled: Boolean(projectId) });
   const readable = user ? canReadDrafts(user.role) : false;
@@ -56,6 +58,16 @@ export function ProjectDetailsPage() {
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
+  const remove = useMutation({
+    mutationFn: () => deleteProject(projectId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['projects'] });
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      toast.success('Project deleted');
+      navigate('/projects');
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
 
   return (
     <QueryState isLoading={project.isLoading || versions.isLoading} isError={project.isError || versions.isError} error={project.error ?? versions.error} onRetry={() => { void project.refetch(); void versions.refetch(); }}>
@@ -65,7 +77,14 @@ export function ProjectDetailsPage() {
             eyebrow={project.data.projectCode}
             title={project.data.name}
             description={project.data.description || 'No description yet.'}
-            action={readable ? <Button asChild><Link to={`/projects/${projectId}/upload`}>Upload a version</Link></Button> : null}
+            action={
+              readable || user?.role === 'DESIGNER' ? (
+                <div className="flex flex-wrap gap-2">
+                  {readable ? <Button asChild><Link to={`/projects/${projectId}/upload`}>Upload a version</Link></Button> : null}
+                  {user?.role === 'DESIGNER' ? <Button variant="danger" onClick={() => setConfirmDelete(true)}>Delete project</Button> : null}
+                </div>
+              ) : null
+            }
           />
           <div className="mb-6 flex flex-wrap gap-3 text-sm text-slate-600">
             <StatusPill status={project.data.status} />
@@ -201,6 +220,17 @@ export function ProjectDetailsPage() {
               ) : null}
             </div>
           </div>
+          <ConfirmDialog
+            open={confirmDelete}
+            title="Delete this project"
+            description={`${project.data.name} and its briefs, comparisons, and approval history will be removed. This cannot be undone.`}
+            confirmLabel="Delete project"
+            busyLabel="Deleting…"
+            tone="danger"
+            busy={remove.isPending}
+            onOpenChange={setConfirmDelete}
+            onConfirm={() => remove.mutate()}
+          />
         </div>
       ) : null}
     </QueryState>

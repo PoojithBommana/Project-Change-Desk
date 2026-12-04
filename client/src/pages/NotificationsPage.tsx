@@ -33,7 +33,7 @@ export function NotificationsPage() {
       <PageHeader
         eyebrow="Inbox"
         title="Notifications"
-        description="A reviewer approval notifies the designer and the affected department."
+        description="A reviewer approval notifies the designer and the department the change affects."
         action={
           <Button variant={unreadOnly ? 'primary' : 'secondary'} onClick={() => setUnreadOnly((current) => !current)}>
             {unreadOnly ? 'Showing unread' : 'Show unread only'}
@@ -66,7 +66,7 @@ export function NotificationsPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState title={unreadOnly ? 'No unread notices' : 'No notifications'} body="When a reviewer approves a change, it appears here for the designer and for the affected department." />
+          <EmptyState title={unreadOnly ? 'No unread notices' : 'No notifications'} body="When a reviewer approves a change, it appears here for the designer and for Marketing or Sales when the change affects that work." />
         )}
       </QueryState>
     </div>

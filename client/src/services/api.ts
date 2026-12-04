@@ -149,6 +149,11 @@ export async function createProject(input: { name: string; projectCode: string; 
   return response.data.data;
 }
 
+export async function deleteProject(projectId: string) {
+  const response = await api.delete<Envelope<{ id: string }>>(`/projects/${projectId}`);
+  return response.data.data;
+}
+
 export async function updateProject(projectId: string, input: { name: string; projectCode: string; description: string }) {
   const response = await api.put<Envelope<ProjectSummary>>(`/projects/${projectId}`, input);
   return response.data.data;

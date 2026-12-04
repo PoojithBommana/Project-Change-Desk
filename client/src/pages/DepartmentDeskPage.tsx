@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import { BookmarkCheck, Building2, CheckCheck, Sparkles } from 'lucide-react';
 import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { QueryState } from '@/components/QueryState';
+import { StatCard } from '@/components/StatCard';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useAuth } from '@/hooks/useAuth';
@@ -17,16 +19,16 @@ const COPY: Record<Department, { eyebrow: string; title: string; description: st
   MARKETING: {
     eyebrow: 'Marketing',
     title: 'Marketing desk',
-    description: 'The current facts on each project, what that change may increase or delay, and the marketing action to take. The effect is an inference, not a measured result. Alerts live on the Alerts page.',
-    actionLabel: 'Suggested marketing action',
-    empty: 'No approved marketing update is on this project yet.',
+    description: 'Approved facts for brochures, images, and the public story. The effect line is an inference from the change, not a measured result.',
+    actionLabel: 'Actions to take',
+    empty: 'No approved marketing update is on this development yet.',
   },
   SALES: {
     eyebrow: 'Sales',
     title: 'Sales desk',
-    description: 'The current facts on each project, what that change may increase or delay, and the sales action to take. The effect is an inference, not a measured result. Alerts live on the Alerts page.',
-    actionLabel: 'Suggested sales action',
-    empty: 'No approved sales update is on this project yet.',
+    description: 'Approved facts for dates, sizes, and buyer conversations. The effect line is an inference from the change, not a measured result.',
+    actionLabel: 'Actions to take',
+    empty: 'No approved sales update is on this development yet.',
   },
 };
 
@@ -56,12 +58,23 @@ export function DepartmentDeskPage({ department }: { department: Department }) {
   const projects = useQuery({ queryKey: ['projects', ''], queryFn: () => fetchProjects() });
   const [tracked, setTracked] = useState<string[]>(() => (user ? readTracked(user.id) : []));
   const approved = changes.data ?? [];
-  const byProject = new Map<string, ChangeRecord[]>();
-  for (const change of approved) {
-    const list = byProject.get(change.projectId) ?? [];
-    list.push(change);
-    byProject.set(change.projectId, list);
-  }
+  const projectList = projects.data ?? [];
+  const byProject = useMemo(() => {
+    const map = new Map<string, ChangeRecord[]>();
+    for (const change of approved) {
+      const list = map.get(change.projectId) ?? [];
+      list.push(change);
+      map.set(change.projectId, list);
+    }
+    return map;
+  }, [approved]);
+  const factsByProject = useMemo(
+    () => projectList.map((project) => ({ project, facts: latestFacts(byProject.get(project.id) ?? []) })),
+    [projectList, byProject],
+  );
+  const updatedDevelopments = factsByProject.filter((item) => item.facts.length > 0).length;
+  const currentFacts = factsByProject.reduce((total, item) => total + item.facts.length, 0);
+  const trackedCount = approved.filter((change) => tracked.includes(change.id)).length;
 
   function toggleTracked(changeId: string) {
     if (!user) return;
@@ -83,32 +96,46 @@ export function DepartmentDeskPage({ department }: { department: Department }) {
         }}
       >
         <div className="space-y-8">
-          <section className="space-y-4">
-            <h2 className="text-2xl font-semibold tracking-tight text-navy">What the project says now</h2>
-            {(projects.data ?? []).map((project) => (
-              <ProjectFacts key={project.id} project={project} facts={latestFacts(byProject.get(project.id) ?? [])} empty={copy.empty} department={department} />
-            ))}
-            {projects.data?.length ? null : <EmptyState title="No projects" body="Projects for this organisation will appear here." />}
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard label="Approved updates" value={approved.length} icon={<CheckCheck className="h-4 w-4" />} hint="Reviewer decisions for this desk" />
+            <StatCard label="Developments updated" value={updatedDevelopments} icon={<Building2 className="h-4 w-4" />} hint={`${projectList.length} in this organisation`} />
+            <StatCard label="Current facts" value={currentFacts} icon={<Sparkles className="h-4 w-4" />} hint="Latest approved value for each item" />
+            <StatCard label="Tracked" value={trackedCount} icon={<BookmarkCheck className="h-4 w-4" />} hint="Saved on this browser" />
           </section>
+
           <section className="space-y-4">
-            <h2 className="text-2xl font-semibold tracking-tight text-navy">{copy.actionLabel}s</h2>
+            <div>
+              <h2 className="text-lg font-semibold text-navy">What the development says now</h2>
+              <p className="mt-1 text-sm text-slate-500">Only the latest approved value is shown for each item.</p>
+            </div>
+            {factsByProject.map(({ project, facts }) => (
+              <ProjectFacts key={project.id} project={project} facts={facts} empty={copy.empty} department={department} />
+            ))}
+            {projectList.length ? null : <EmptyState title="No developments" body="Projects for this organisation will appear here." />}
+          </section>
+
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-lg font-semibold text-navy">{copy.actionLabel}</h2>
+              <p className="mt-1 text-sm text-slate-500">Track an item once the materials or the buyer story have been updated.</p>
+            </div>
             {approved.length ? (
-              approved.map((change) => (
-                <Card key={change.id}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="text-sm text-slate-500">
-                        {change.project ? `${change.project.name} · ${change.project.projectCode}` : 'Project'} · {change.fieldName}
+              <Card className="divide-y divide-line p-0 sm:p-0">
+                {approved.map((change) => (
+                  <div key={change.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-navy">
+                        {change.project?.name ?? 'Project'}
+                        <span className="font-medium text-slate-400"> · {change.fieldName}</span>
                       </p>
-                      <p className="mt-2 text-sm leading-6 text-[#245ad0]">{outlookFor(change, department)}</p>
-                      <p className="mt-2 text-sm leading-6 text-slate-700">{suggestedAction(change, department)}</p>
+                      <p className="mt-1 text-sm leading-6 text-slate-600">{suggestedAction(change, department)}</p>
                     </div>
                     <Button size="sm" variant={tracked.includes(change.id) ? 'secondary' : 'primary'} onClick={() => toggleTracked(change.id)}>
                       {tracked.includes(change.id) ? 'Tracked' : 'Track'}
                     </Button>
                   </div>
-                </Card>
-              ))
+                ))}
+              </Card>
             ) : (
               <EmptyState title="No actions yet" body="A suggested action appears here after a reviewer approves a relevant change." />
             )}
@@ -124,30 +151,29 @@ function ProjectFacts({ project, facts, empty, department }: { project: ProjectS
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-slate-500">{project.projectCode}</p>
-          <h3 className="font-display text-2xl tracking-tight text-navy">
-            <Link to={`/projects/${project.id}`} className="hover:underline">{project.name}</Link>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">{project.projectCode}</p>
+          <h3 className="mt-1 text-xl font-semibold tracking-tight text-navy">
+            <Link to={`/projects/${project.id}`} className="hover:text-[#2f6fed]">{project.name}</Link>
           </h3>
-          {project.description ? <p className="mt-1 text-sm leading-6 text-slate-600">{project.description}</p> : null}
         </div>
-        <p className="text-xs text-slate-500">{project.versionCount} versions</p>
+        <p className="rounded-full bg-[#f4f7fb] px-3 py-1 text-xs font-medium text-slate-500">
+          {facts.length ? `${facts.length} current ${facts.length === 1 ? 'fact' : 'facts'}` : 'No updates'}
+        </p>
       </div>
       {facts.length ? (
-        <dl className="mt-4 divide-y divide-line">
+        <div className="mt-4 space-y-3">
           {facts.map((fact) => (
-            <div key={fact.id} className="grid gap-1 py-3 sm:grid-cols-[11rem_1fr] sm:gap-4">
-              <dt className="text-sm font-medium text-navy">{fact.fieldName}</dt>
-              <dd className="text-sm text-slate-700">
-                {fact.newValue}
-                <span className="mt-1 block text-xs text-slate-500">Previously {fact.oldValue} · approved {formatWhen(fact.approval?.decidedAt ?? fact.createdAt)}</span>
-                <span className="mt-2 block rounded-xl bg-[#eef4ff] px-3 py-2 text-sm leading-6 text-slate-700">
-                  <span className="font-semibold text-[#2f6fed]">What this may change. </span>
-                  {outlookFor(fact, department)}
-                </span>
-              </dd>
+            <div key={fact.id} className="rounded-2xl bg-[#f4f7fb] px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-semibold text-navy">{fact.fieldName}</p>
+                <p className="text-xs text-slate-400">Approved {formatWhen(fact.approval?.decidedAt ?? fact.createdAt)}</p>
+              </div>
+              <p className="mt-1 text-base font-semibold text-navy">{fact.newValue}</p>
+              <p className="text-xs text-slate-500">Was {fact.oldValue}</p>
+              <p className="mt-2 text-sm leading-6 text-[#245ad0]">{outlookFor(fact, department)}</p>
             </div>
           ))}
-        </dl>
+        </div>
       ) : (
         <p className="mt-4 text-sm text-slate-500">{empty}</p>
       )}

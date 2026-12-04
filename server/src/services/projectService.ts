@@ -1,11 +1,15 @@
 import mongoose, { type FilterQuery } from 'mongoose';
 import type { Role } from '../constants';
+import { Approval } from '../models/Approval';
+import { ChangeComparison } from '../models/ChangeComparison';
 import { DocumentVersion } from '../models/DocumentVersion';
 import { DetectedChange } from '../models/DetectedChange';
+import { Notification } from '../models/Notification';
 import { Project } from '../models/Project';
 import type { AuthUser } from '../types/auth';
 import { AppError, isDuplicateKey } from '../utils/AppError';
 import { escapeRegex, iso } from '../utils/text';
+import { runInTransaction } from '../utils/transaction';
 import { userNames } from './lookups';
 
 interface ProjectInput {
@@ -136,6 +140,21 @@ export async function updateProject(user: AuthUser, projectId: string, input: Pa
     if (isDuplicateKey(error)) throw new AppError(409, 'A project with that code already exists');
     throw error;
   }
+}
+
+export async function deleteProject(user: AuthUser, projectId: string) {
+  const project = await Project.findOne({ _id: projectId, organisationId: user.organisationId }).select('_id');
+  if (!project) throw new AppError(404, 'Project not found');
+  const scope = { organisationId: user.organisationId, projectId };
+  await runInTransaction(async (session) => {
+    await Notification.deleteMany(scope).session(session);
+    await Approval.deleteMany(scope).session(session);
+    await DetectedChange.deleteMany(scope).session(session);
+    await ChangeComparison.deleteMany(scope).session(session);
+    await DocumentVersion.deleteMany(scope).session(session);
+    await Project.deleteOne({ _id: projectId, organisationId: user.organisationId }).session(session);
+  });
+  return { id: projectId };
 }
 
 export async function requireProject(organisationId: string, projectId: string) {
