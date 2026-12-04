@@ -49,26 +49,27 @@ export function LoginPage({ mode = 'login' }: { mode?: 'login' | 'signup' }) {
   if (user) return <Navigate to={homeFor(user.role)} replace />;
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden bg-[#f3eee6] lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10">
-        <div className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-[#e7d3b4]/70 blur-3xl" />
+    <div className="h-dvh overflow-hidden bg-[#e4ebf3] p-3 sm:p-4 lg:p-[18px]">
+    <div className="grid h-full overflow-hidden rounded-[28px] bg-white shadow-[0_18px_50px_rgba(15,23,42,0.10)] ring-1 ring-white lg:grid-cols-[1.05fr_0.95fr]">
+      <section className="relative hidden overflow-hidden bg-white lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-10">
+        <div className="pointer-events-none absolute -right-24 top-10 h-72 w-72 rounded-full bg-[#d7e4ff]/80 blur-3xl" />
         <div className="relative">
           <Wordmark />
-          <p className="mt-16 max-w-md font-display text-5xl leading-tight tracking-tight text-navy">See what changed in a project, and who can act on it.</p>
+          <p className="mt-16 max-w-md text-4xl font-semibold leading-tight tracking-tight text-navy">See what changed in a development, and who should act on it.</p>
           <ol className="mt-10 space-y-3 text-sm text-slate-700">
-            <li className="rounded-2xl bg-white/80 px-4 py-3 shadow-sm">1. Design uploads the new brief. Older versions stay.</li>
-            <li className="rounded-2xl bg-white/80 px-4 py-3 shadow-sm">2. A reviewer approves or rejects each change.</li>
-            <li className="rounded-2xl bg-white/80 px-4 py-3 shadow-sm">3. Marketing and Sales see only what was approved.</li>
+            <li className="rounded-2xl bg-[#f4f7fb] px-4 py-3">1. Design uploads the new brief. Older versions stay.</li>
+            <li className="rounded-2xl bg-[#f4f7fb] px-4 py-3">2. A reviewer approves or rejects each change.</li>
+            <li className="rounded-2xl bg-[#f4f7fb] px-4 py-3">3. Marketing and Sales see only what was approved.</li>
           </ol>
         </div>
         <p className="relative text-sm text-slate-500">Cedar Heights and Maple Court are fictional developments.</p>
       </section>
-      <section className="flex items-center justify-center px-5 py-12">
+      <section className="flex items-center justify-center overflow-y-auto bg-[#f6f8fb] px-5 py-12">
         <div className="w-full max-w-md rounded-3xl border border-line bg-white p-6 shadow-card sm:p-8">
           <div className="mb-8 lg:hidden">
             <Wordmark />
           </div>
-          <h1 className="font-display text-4xl tracking-tight text-navy">{mode === 'signup' ? 'Create account' : 'Sign in'}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-navy">{mode === 'signup' ? 'Create account' : 'Sign in'}</h1>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             {mode === 'signup'
               ? 'Join an organisation and choose your role. You will only see that organisation’s projects.'
@@ -202,6 +203,7 @@ export function LoginPage({ mode = 'login' }: { mode?: 'login' | 'signup' }) {
           </p>
         </div>
       </section>
+    </div>
     </div>
   );
 }

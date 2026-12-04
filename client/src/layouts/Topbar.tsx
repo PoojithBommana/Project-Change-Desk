@@ -8,33 +8,32 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { ROLE_LABEL } from '@/utils/roles';
 
 export function Topbar({ onMenu }: { onMenu: () => void }) {
-  const { user, organisation, logout } = useAuth();
+  const { user, logout } = useAuth();
   const notes = useNotifications(false);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   if (!user) return null;
   const unread = notes.data?.unreadCount ?? 0;
+  const initial = user.name.trim().charAt(0).toUpperCase() || 'U';
 
   return (
-    <header className="sticky top-0 z-20 border-b border-line/80 bg-[#f6f3ee]/85 backdrop-blur-md">
-      <div className="flex h-[4.25rem] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
-        <div className="flex items-center gap-3">
-          <Button variant="secondary" size="sm" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
-            <Menu className="h-4 w-4" />
-          </Button>
-          <p className="hidden text-sm text-slate-600 sm:block">{organisation?.name}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link to="/notifications" className="relative rounded-2xl border border-line bg-white p-2.5 text-navy shadow-sm hover:bg-mist" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+    <header className="shrink-0 border-b border-line/70 bg-[#f6f8fb]">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <Button variant="secondary" size="sm" className="lg:hidden" onClick={onMenu} aria-label="Open menu">
+          <Menu className="h-4 w-4" />
+        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <Link to="/notifications" className="relative grid h-10 w-10 place-items-center rounded-full border border-line bg-white text-slate-600 shadow-sm hover:text-[#2f6fed]" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
             <Bell className="h-4 w-4" />
-            {unread > 0 ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--org-color)] px-1 text-[10px] font-bold text-white">{unread}</span> : null}
+            {unread > 0 ? <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#2f6fed] px-1 text-[10px] font-bold text-white">{unread}</span> : null}
           </Link>
           <ProfileMenu
             trigger={
-              <Button variant="secondary" size="sm">
-                <span className="max-w-32 truncate">{user.name}</span>
-                <span className="hidden text-slate-500 sm:inline">{ROLE_LABEL[user.role]}</span>
-              </Button>
+              <button type="button" className="inline-flex items-center gap-2 rounded-full border border-line bg-white py-1 pl-1 pr-3 text-sm font-semibold text-navy shadow-sm">
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-[#eef4ff] text-sm text-[#2f6fed]">{initial}</span>
+                <span className="max-w-28 truncate">{user.name.split(' ')[0]}</span>
+                <span className="hidden text-xs font-medium text-slate-400 sm:inline">{ROLE_LABEL[user.role]}</span>
+              </button>
             }
           >
             <MenuItem

@@ -4,18 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: '#2a3038',
-        navy: '#2c3a4a',
-        mist: '#f6f3ee',
-        line: '#e6e0d6',
-        gold: '#8d6b3f',
+        ink: '#1e293b',
+        navy: '#0f172a',
+        mist: '#f4f7fb',
+        line: '#e6ebf2',
+        gold: '#2f6fed',
       },
       fontFamily: {
         sans: ['Figtree', 'sans-serif'],
         display: ['Fraunces', 'serif'],
       },
       boxShadow: {
-        card: '0 1px 2px rgba(44, 36, 24, 0.04), 0 12px 32px rgba(44, 36, 24, 0.05)',
+        card: '0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px rgba(15, 23, 42, 0.05)',
       },
     },
   },
