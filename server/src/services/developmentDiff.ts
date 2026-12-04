@@ -1,4 +1,5 @@
 import type { Department, ImpactType } from '../constants';
+import { describeLikelyEffect } from './likelyEffect';
 
 export interface DevelopmentChange {
   fieldName: string;
@@ -8,6 +9,7 @@ export interface DevelopmentChange {
   newEvidence: string;
   affectedDepartments: Department[];
   suggestedAction: string;
+  likelyEffect: string;
   impactType: ImpactType;
   confidence: number;
 }
@@ -90,6 +92,7 @@ export function buildDevelopmentDiff(oldText: string, newText: string) {
       newEvidence: field.evidence,
       affectedDepartments: classification.affectedDepartments,
       suggestedAction: suggestedAction(field.label, classification.affectedDepartments),
+      likelyEffect: describeLikelyEffect(field.label, before.value, field.value),
       impactType: classification.impactType,
       confidence: classification.confidence,
     });

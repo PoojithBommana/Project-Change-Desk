@@ -10,6 +10,7 @@ import { logger } from '../utils/logger';
 import { iso } from '../utils/text';
 import { runInTransaction } from '../utils/transaction';
 import { validateAiChanges, type ValidatedChange } from './aiValidation';
+import { describeLikelyEffect } from './likelyEffect';
 import { buildDevelopmentDiff } from './developmentDiff';
 import { userNames } from './lookups';
 import { requestComparisonFromModel } from './openaiService';
@@ -40,6 +41,7 @@ function presentChange(change: {
   newEvidence: string;
   affectedDepartments: string[];
   suggestedAction: string;
+  likelyEffect?: string;
   impactType: string;
   confidence: number;
   status: string;
@@ -56,6 +58,7 @@ function presentChange(change: {
     newEvidence: change.newEvidence,
     affectedDepartments: change.affectedDepartments,
     suggestedAction: change.suggestedAction,
+    likelyEffect: change.likelyEffect?.trim() || describeLikelyEffect(change.fieldName, change.oldValue, change.newValue),
     impactType: change.impactType,
     confidence: change.confidence,
     status: change.status,

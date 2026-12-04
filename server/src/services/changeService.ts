@@ -11,6 +11,7 @@ import { AppError } from '../utils/AppError';
 import { escapeRegex, iso } from '../utils/text';
 import { runInTransaction } from '../utils/transaction';
 import { departmentsFor, departmentQuery, relevantTo } from './departmentRelevance';
+import { describeLikelyEffect } from './likelyEffect';
 import { projectSummaries, userNames } from './lookups';
 
 interface ChangeQuery {
@@ -32,6 +33,7 @@ type ChangeLean = {
   newEvidence: string;
   affectedDepartments: Department[];
   suggestedAction: string;
+  likelyEffect?: string;
   impactType: 'EXPLICIT' | 'INFERRED' | 'UNCERTAIN';
   confidence: number;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
@@ -81,6 +83,7 @@ async function presentMany(user: AuthUser, changes: ChangeLean[]) {
     newEvidence: change.newEvidence,
     affectedDepartments: change.affectedDepartments,
     suggestedAction: change.suggestedAction,
+    likelyEffect: change.likelyEffect?.trim() || describeLikelyEffect(change.fieldName, change.oldValue, change.newValue),
     impactType: change.impactType,
     confidence: change.confidence,
     status: change.status,

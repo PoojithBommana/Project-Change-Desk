@@ -6,7 +6,7 @@ import { parseModelJson } from './aiValidation';
 
 const SYSTEM_PROMPT = `You are a precise document change analyst for real-estate project briefs.
 Compare the old and new documents. Return JSON only, with this shape:
-{"changes":[{"fieldName":"","oldValue":"","newValue":"","oldEvidence":"","newEvidence":"","affectedDepartments":["MARKETING"],"suggestedAction":"","impactType":"EXPLICIT","confidence":0}]}
+{"changes":[{"fieldName":"","oldValue":"","newValue":"","oldEvidence":"","newEvidence":"","affectedDepartments":["MARKETING"],"suggestedAction":"","likelyEffect":"","impactType":"EXPLICIT","confidence":0}]}
 Rules:
 - Never invent a change.
 - Report only facts that differ between the documents.
@@ -23,6 +23,7 @@ Rules:
 - impactType is UNCERTAIN when the department impact is unclear.
 - confidence is your own estimate from 0 to 1, based only on how clearly the two documents support this change. Replace the 0 in the example. Never return 0, and do not use 0.9 or any other fixed default.
 - suggestedAction is required. Write one non-empty sentence telling the affected department what to update.
+- likelyEffect is required. One sentence on what this change may increase, reduce, delay, or give more time for. Include the new value exactly. Do not invent a percentage, a visitor count, or a revenue figure. Replace the empty example. Never leave it blank.
 - Never approve a change. Only describe it.
 - If nothing changed, return {"changes":[]}.`;
 

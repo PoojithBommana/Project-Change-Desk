@@ -3,6 +3,7 @@ import { DEPARTMENTS, IMPACT_TYPES } from '../constants';
 import { AppError } from '../utils/AppError';
 import { logger } from '../utils/logger';
 import { normalizeText, textContains } from '../utils/text';
+import { describeLikelyEffect, usableLikelyEffect } from './likelyEffect';
 
 const changeSchema = z.object({
   fieldName: z.string().trim().min(1).max(200),
@@ -12,6 +13,7 @@ const changeSchema = z.object({
   newEvidence: z.string().trim().min(1).max(2000),
   affectedDepartments: z.array(z.enum(DEPARTMENTS)).min(1).max(2),
   suggestedAction: z.string().trim().min(1).max(1000),
+  likelyEffect: z.string().trim().max(500).optional().default(''),
   impactType: z.enum(IMPACT_TYPES),
   confidence: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() !== '' ? Number(value) : value),
@@ -70,6 +72,7 @@ function prepareModelPayload(raw: unknown) {
         affectedDepartments: departments,
         confidence,
         suggestedAction: action || defaultAction(String(row.fieldName ?? ''), row.affectedDepartments),
+        likelyEffect: typeof row.likelyEffect === 'string' ? row.likelyEffect.trim() : '',
       };
     }),
   };
@@ -90,8 +93,12 @@ export function validateAiChanges(raw: unknown, oldText: string, newText: string
     if (!textContains(oldText, change.oldEvidence) || !textContains(newText, change.newEvidence)) continue;
     if (!textContains(oldText, change.oldValue) || !textContains(newText, change.newValue)) continue;
     if (!textContains(change.oldEvidence, change.oldValue) || !textContains(change.newEvidence, change.newValue)) continue;
+    const likelyEffect = usableLikelyEffect(change.likelyEffect, change.newValue)
+      ? change.likelyEffect.trim()
+      : describeLikelyEffect(change.fieldName, change.oldValue, change.newValue);
     accepted.push({
       ...change,
+      likelyEffect,
       affectedDepartments: [...new Set(change.affectedDepartments)],
     });
   }

@@ -10,20 +10,21 @@ import { useAuth } from '@/hooks/useAuth';
 import { fetchApproved, fetchProjects } from '@/services/api';
 import type { ChangeRecord, Department, ProjectSummary } from '@/types/models';
 import { formatWhen } from '@/utils/format';
+import { outlookFor } from '@/utils/likelyEffect';
 import { readTracked, writeTracked } from '@/utils/tracking';
 
 const COPY: Record<Department, { eyebrow: string; title: string; description: string; actionLabel: string; empty: string }> = {
   MARKETING: {
     eyebrow: 'Marketing',
     title: 'Marketing desk',
-    description: 'The current facts on each project, and the marketing action to take. Alerts live on the Alerts page. The full change record is under Approved.',
+    description: 'The current facts on each project, what that change may increase or delay, and the marketing action to take. The effect is an inference, not a measured result. Alerts live on the Alerts page.',
     actionLabel: 'Suggested marketing action',
     empty: 'No approved marketing update is on this project yet.',
   },
   SALES: {
     eyebrow: 'Sales',
     title: 'Sales desk',
-    description: 'The current facts on each project, and the sales action to take. Alerts live on the Alerts page. The full change record is under Approved.',
+    description: 'The current facts on each project, what that change may increase or delay, and the sales action to take. The effect is an inference, not a measured result. Alerts live on the Alerts page.',
     actionLabel: 'Suggested sales action',
     empty: 'No approved sales update is on this project yet.',
   },
@@ -83,14 +84,14 @@ export function DepartmentDeskPage({ department }: { department: Department }) {
       >
         <div className="space-y-8">
           <section className="space-y-4">
-            <h2 className="font-display text-2xl tracking-tight text-navy">What the project says now</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-navy">What the project says now</h2>
             {(projects.data ?? []).map((project) => (
-              <ProjectFacts key={project.id} project={project} facts={latestFacts(byProject.get(project.id) ?? [])} empty={copy.empty} />
+              <ProjectFacts key={project.id} project={project} facts={latestFacts(byProject.get(project.id) ?? [])} empty={copy.empty} department={department} />
             ))}
             {projects.data?.length ? null : <EmptyState title="No projects" body="Projects for this organisation will appear here." />}
           </section>
           <section className="space-y-4">
-            <h2 className="font-display text-2xl tracking-tight text-navy">{copy.actionLabel}s</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-navy">{copy.actionLabel}s</h2>
             {approved.length ? (
               approved.map((change) => (
                 <Card key={change.id}>
@@ -99,6 +100,7 @@ export function DepartmentDeskPage({ department }: { department: Department }) {
                       <p className="text-sm text-slate-500">
                         {change.project ? `${change.project.name} · ${change.project.projectCode}` : 'Project'} · {change.fieldName}
                       </p>
+                      <p className="mt-2 text-sm leading-6 text-[#245ad0]">{outlookFor(change, department)}</p>
                       <p className="mt-2 text-sm leading-6 text-slate-700">{suggestedAction(change, department)}</p>
                     </div>
                     <Button size="sm" variant={tracked.includes(change.id) ? 'secondary' : 'primary'} onClick={() => toggleTracked(change.id)}>
@@ -117,7 +119,7 @@ export function DepartmentDeskPage({ department }: { department: Department }) {
   );
 }
 
-function ProjectFacts({ project, facts, empty }: { project: ProjectSummary; facts: ChangeRecord[]; empty: string }) {
+function ProjectFacts({ project, facts, empty, department }: { project: ProjectSummary; facts: ChangeRecord[]; empty: string; department: Department }) {
   return (
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -138,6 +140,10 @@ function ProjectFacts({ project, facts, empty }: { project: ProjectSummary; fact
               <dd className="text-sm text-slate-700">
                 {fact.newValue}
                 <span className="mt-1 block text-xs text-slate-500">Previously {fact.oldValue} · approved {formatWhen(fact.approval?.decidedAt ?? fact.createdAt)}</span>
+                <span className="mt-2 block rounded-xl bg-[#eef4ff] px-3 py-2 text-sm leading-6 text-slate-700">
+                  <span className="font-semibold text-[#2f6fed]">What this may change. </span>
+                  {outlookFor(fact, department)}
+                </span>
               </dd>
             </div>
           ))}

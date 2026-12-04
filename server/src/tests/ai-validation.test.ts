@@ -87,10 +87,30 @@ describe('AI response validation', () => {
     const accepted = validateAiChanges(diff, oldText, newText);
     expect(accepted.map((change) => change.fieldName).sort()).toEqual(['Clubhouse area', 'Entrance facade', 'Sales gallery opening']);
     expect(accepted.some((change) => change.fieldName === 'Apartment mix')).toBe(false);
+    const gallery = accepted.find((change) => change.fieldName === 'Sales gallery opening');
+    expect(gallery?.likelyEffect).toMatch(/22 March 2027/);
+    expect(gallery?.likelyEffect.toLowerCase()).toMatch(/may/);
+    expect(gallery?.likelyEffect).not.toMatch(/%/);
   });
 
   it('accepts an empty change list when the model reports no differences', () => {
     expect(validateAiChanges({ changes: [] }, oldText, newText)).toEqual([]);
+  });
+
+  it('replaces a likely effect that invents a percentage', () => {
+    const [change] = validateAiChanges(
+      { changes: [{ ...validChange, likelyEffect: 'This may increase site visits by 20%.' }] },
+      oldText,
+      newText,
+    );
+    expect(change.likelyEffect).toMatch(/terracotta/);
+    expect(change.likelyEffect).not.toMatch(/%/);
+  });
+
+  it('keeps a likely effect that names the new value and avoids a percentage', () => {
+    const sentence = 'Changing the entrance to terracotta may increase attention in new photography once old images are replaced.';
+    const [change] = validateAiChanges({ changes: [{ ...validChange, likelyEffect: sentence }] }, oldText, newText);
+    expect(change.likelyEffect).toBe(sentence);
   });
 
   it('fills a suggested action when the model leaves it blank', () => {

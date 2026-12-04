@@ -62,6 +62,7 @@ export interface ChangeRecord {
   newEvidence: string;
   affectedDepartments: Department[];
   suggestedAction: string;
+  likelyEffect?: string;
   impactType: ImpactType;
   confidence: number;
   status: ChangeStatus;
